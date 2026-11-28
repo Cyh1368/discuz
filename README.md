@@ -1,4 +1,4 @@
-# Ollama Chatroom
+# Discuz - let an agentic team chat and discuss
 
 Give an analyst and a skeptic the same brief and watch them challenge each other in a browser chatroom you run on your own machine. Set each agent's instructions, model, and tools in `room.toml` and run the team with Ollama. Jump into the discussion or message an agent privately. Afterward, the saved transcript shows what each agent said and which tools it used.
 
