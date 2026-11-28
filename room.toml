@@ -1,5 +1,5 @@
 [room]
-provider = "ollama"
+provider = "openai_compatible"
 task = """
 Research Costco Wholesale (NASDAQ: COST). Does the latest reported financial performance support a durable growth case, and which missing membership and valuation inputs could change that view?
 
@@ -29,10 +29,10 @@ temperature = 0.4
 num_ctx = 8192
 num_predict = 2048
 
-# Set room.provider to "openai_compatible" and supply the named key in your shell.
+# The key is loaded from .env or the shell.
 [openai_compatible]
 url = "https://openrouter.ai/api/v1"
-model = "openai/gpt-4.1-nano"
+model = "deepseek/deepseek-v4.1-flash-1017"
 api_key_env = "OPENROUTER_API_KEY"
 
 [[agents]]

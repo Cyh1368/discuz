@@ -10,7 +10,7 @@ from chatroom.room import Room
 
 class RoomTests(unittest.TestCase):
     def setUp(self):
-        self.config = Config(Path(__file__).resolve().parents[1] / "room.toml")
+        self.config = Config(Path(__file__).with_name("ollama.toml"))
         self.transcript = io.StringIO()
         self.config.research_enabled = False
         self.public = Room(self.config, Path("."), self.transcript, lambda event: None)

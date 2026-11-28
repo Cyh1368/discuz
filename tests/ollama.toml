@@ -1,0 +1,24 @@
+[room]
+provider = "ollama"
+task = "Discuss the evidence."
+max_messages = 40
+
+[research]
+enabled = true
+lead = "head"
+
+[ollama]
+model = "qwen3:4b"
+
+[ollama.options]
+num_predict = 2048
+
+[[agents]]
+id = "head"
+instructions = "Lead the discussion."
+tools = ["sec_filing_evidence", "web_search"]
+
+[[agents]]
+id = "analyst"
+instructions = "Review the evidence."
+tools = ["web_search"]

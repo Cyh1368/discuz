@@ -77,7 +77,7 @@ class ResearchTests(unittest.TestCase):
         from chatroom.config import Config
         from chatroom.room import Room
 
-        config = Config(Path(__file__).resolve().parents[1] / "room.toml")
+        config = Config(Path(__file__).with_name("ollama.toml"))
         transcript = io.StringIO()
         room = Room(config, Path("."), transcript, lambda event: None)
         room.initialize()

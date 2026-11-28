@@ -35,7 +35,7 @@ class WebSearchTests(unittest.TestCase):
         })
 
     def test_search_stays_unavailable_without_a_key(self):
-        path = Path(__file__).resolve().parents[1] / "room.toml"
+        path = Path(__file__).with_name("ollama.toml")
         with patch.dict("os.environ", {"OPENROUTER_API_KEY": ""}):
             config = Config(path)
         self.assertEqual(config.max_messages, 40)
