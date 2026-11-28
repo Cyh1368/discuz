@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ollama Chatroom</title>
+<link rel="stylesheet" href="/static/webtui.css">
+<style>
+  :root {
+    color-scheme: dark;
+    --background0: #0a1014;
+    --background1: #111b20;
+    --background2: #19282f;
+    --background3: #30424a;
+    --foreground0: #e9f3ee;
+    --foreground1: #acbebf;
+    --foreground2: #82999f;
+    --font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --font-size: 13px;
+    --line-height: 1.6;
+    --accent: #c4fa76;
+    --cyan: #81e3e0;
+    --line: #273a41;
+    --box-border-color: var(--line);
+  }
+  html, body { word-break: normal; }
+  body { margin: 0; }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 22px; min-height: 58px; border-bottom: 1px solid var(--line); background: #10191d; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { display: grid; place-items: center; color: var(--accent); background: #233526; border: 1px solid #537044; width: 34px; height: 30px; }
+  h1 { font-size: 14px; letter-spacing: .055em; }
+  .mast-meta { display: flex; gap: 16px; align-items: center; color: var(--foreground1); }
+  #connection { --badge-color: var(--background2); --badge-text: var(--cyan); }
+  main { display: grid; grid-template-columns: 235px minmax(0, 1fr) 285px; height: calc(100dvh - 58px); min-height: 420px; }
+  aside, nav { min-width: 0; padding: 22px 16px; background: #0e171b; overflow: auto; }
+  nav { border-right: 1px solid var(--line); }
+  aside { border-left: 1px solid var(--line); }
+  .section-label, h3 { color: var(--foreground2); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; font-size: 10px; }
+  h3 { margin: 22px 0 5px; }
+  .section-label { margin: 0 0 9px 3px; }
+  h2 { font-size: 19px; line-height: 1.3; letter-spacing: -.035em; margin: 0 0 12px; }
+  .conversation { min-width: 0; min-height: 0; padding: 16px 22px 12px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; background: radial-gradient(ellipse at top left, #112027 0, transparent 65%); }
+  header, footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  header { padding: 3px 0 10px; border-bottom: 1px solid var(--line); }
+  header h2 { margin: 0 auto 0 0; }
+  footer { margin: 8px 0 0; }
+  button:not([box-]) { background: var(--background2); background-image: none; color: var(--foreground0); border: 1px solid var(--line); height: auto; min-height: 34px; padding: 6px 10px; cursor: pointer; text-align: left; }
+  button:not([box-]):hover:not(:disabled) { border-color: var(--cyan); }
+  button:disabled { opacity: .48; text-decoration: none; }
+  button.primary:not([box-]) { background: var(--accent); color: #15210e; border-color: var(--accent); font-weight: 700; }
+  nav button:not([box-]) { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: 100%; margin: 5px 0; background: transparent; border-color: transparent; }
+  nav button:not([box-])::before { content: '›'; color: var(--foreground2); }
+  nav button[aria-current="true"]:not([box-]) { background: #203027; border-color: #466044; color: var(--accent); }
+  nav button[aria-current="true"]::before { color: var(--accent); }
+  #feed { overflow-y: auto; min-height: 0; padding: 12px 0; scrollbar-color: #45616a transparent; }
+  article { position: relative; border: 1px solid var(--line); border-left: 2px solid var(--cyan); background: #101b21; padding: 12px 15px; margin: 0 0 10px; }
+  article[data-speaker="human"] { border-left-color: var(--accent); background: #151f1d; }
+  article p, pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  article p { margin: 5px 0 0; color: #c5d5d6; }
+  article strong { color: var(--cyan); font-size: 12px; }
+  article[data-speaker="human"] strong { color: var(--accent); }
+  #status, small, summary { color: var(--foreground1); overflow-wrap: anywhere; }
+  #status { font-size: 11px; }
+  #composer { margin: 0 -7px; padding: 14px 14px 13px; }
+  textarea { font: inherit; color: var(--foreground0); background: var(--background0); border: 1px solid var(--line); padding: 10px; width: 100%; resize: vertical; min-height: 65px; max-height: 26vh; }
+  textarea::placeholder { color: var(--foreground2); }
+  details { padding: 7px 10px; margin: 8px 0; border: 1px dashed var(--line); }
+  summary { cursor: pointer; overflow-wrap: anywhere; }
+  .tool-card p { margin: 4px 0; }
+  .sources { padding: 6px 0 0 20px; }
+  .sources li { margin-top: 7px; }
+  .sources a, .evidence-link { color: var(--cyan); }
+  #error { color: #ffb6ab; }
+  [hidden] { display: none !important; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 170px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+    nav { grid-row: span 2; padding: 12px 8px; }
+    aside { grid-column: 2; max-height: 24vh; border: 0; border-top: 1px solid var(--line); padding: 12px; }
+    .conversation { padding: 10px 14px; }
+  }
+  @media (max-width: 560px) {
+    .masthead { padding: 10px; }
+    .mast-meta { gap: 6px; }
+    #message-limit { display: none; }
+    main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+    aside { grid-column: 1; max-height: 18vh; }
+    nav { grid-row: auto; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border: 0; border-bottom: 1px solid var(--line); }
+    nav .section-label { width: 100%; margin: 0 0 2px; }
+    nav button:not([box-]) { width: auto; margin: 0; padding: 4px 6px; font-size: 11px; }
+    .conversation { padding: 8px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="masthead">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">&gt;_</span><h1>Ollama Chatroom</h1></div>
+  <div class="mast-meta"><span id="message-limit"></span><span id="connection" is-="badge">Connecting</span></div>
+</div>
+<main>
+  <nav id="threads" aria-label="Conversations"><div class="section-label">Conversations</div></nav>
+  <section class="conversation" aria-label="Active conversation">
+    <header>
+      <h2 id="title">Chat room</h2>
+      <span id="status" role="status">Connecting…</span>
+      <button id="start" class="primary" disabled>Start agents</button>
+      <button id="stop" disabled>Stop</button>
+    </header>
+    <section id="feed" aria-label="Messages" tabindex="0"></section>
+    <form id="composer" box-="square">
+      <textarea id="message" aria-label="Message" required></textarea>
+      <footer><button id="send" class="primary" disabled>Send</button><button id="publish" type="submit" hidden>Ask agent to post publicly</button><span id="error" role="alert"></span></footer>
+    </form>
+  </section>
+  <aside id="profile" aria-label="Conversation details"></aside>
+</main>
+<script>
+  const get = id => document.getElementById(id);
+  const feed = get('feed');
+  const input = get('message');
+  const profile = get('profile');
+  const threads = new Map();
+  let active = 'room';
+  let cursor = 0;
+  let directory;
+  let webSearchAvailable;
+  let toolDescriptions = {};
+  let connected = false;
+  let sending = false;
+
+  function element(tag, text) {
+    const item = document.createElement(tag);
+    item.textContent = text;
+    return item;
+  }
+
+  function addThread(id, label, agent) {
+    const button = element('button', label);
+    button.addEventListener('click', () => select(id));
+    get('threads').append(button);
+    threads.set(id, { label, agent, button, phase: 'ready', status: 'Ready',
+                      items: document.createElement('div'), drafts: new Map(), input: '', unread: 0 });
+  }
+
+  function toolCard(name, scope) {
+    const detail = element('details', '');
+    detail.className = 'tool-card';
+    detail.append(element('summary', name), element('p', toolDescriptions[name]), element('small', scope));
+    return detail;
+  }
+
+  function select(id) {
+    if (threads.has(active)) threads.get(active).input = input.value;
+    active = id;
+    const thread = threads.get(id);
+    thread.unread = 0;
+    input.value = thread.input;
+    get('error').textContent = '';
+    feed.replaceChildren(thread.items);
+    feed.scrollTop = feed.scrollHeight;
+    profile.replaceChildren(element('h2', thread.label));
+    if (thread.agent) {
+      const agent = thread.agent;
+      profile.append(element('small', 'Private conversation'), element('h3', 'Model'),
+        element('div', agent.model), element('h3', 'Instructions'),
+        element('pre', agent.instructions), element('h3', 'Tools'),
+        ...(agent.tools.length ? agent.tools.map(name => toolCard(name,
+          name === 'finish_room' ? 'Public chat only' : 'Public chat and private replies'))
+          : [element('small', 'No tools available')]),
+        element('h3', 'Model settings'),
+        element('pre', JSON.stringify({ ...agent.options, think: agent.think }, null, 2)));
+    } else {
+      const participants = Array.from(threads.values()).filter(item => item.agent);
+      const names = [...new Set(participants.flatMap(item => item.agent.tools))];
+      profile.append(element('h3', 'Participants'),
+        ...participants.map(item => element('div', item.label)),
+        element('h3', 'Agent tools'),
+        ...(names.length ? names.map(name => toolCard(name,
+          participants.filter(item => item.agent.tools.includes(name)).map(item => item.label).join(', ')))
+          : [element('small', 'No tools available')]),
+        element('h3', 'Web search'), element('small', webSearchAvailable ? 'OpenRouter search available' : 'API key required'),
+        element('h3', 'Run files'), element('small', directory));
+    }
+    controls();
+  }
+
+  function controls() {
+    const thread = threads.get(active);
+    for (const [id, item] of threads) {
+      item.button.setAttribute('aria-current', String(id === active));
+      item.button.textContent = item.unread ? item.label + ' (' + item.unread + ')' : item.label;
+    }
+    get('title').textContent = thread.label;
+    get('connection').textContent = connected ? 'Connected' : 'Disconnected';
+    get('status').textContent = connected ? thread.status : 'Disconnected. Reconnecting…';
+    get('start').hidden = get('stop').hidden = active !== 'room';
+    get('start').disabled = !connected || thread.phase !== 'ready';
+    get('stop').disabled = !connected || thread.phase !== 'running';
+    get('send').disabled = !connected || sending || ['stopping', 'ended'].includes(thread.phase);
+    get('publish').hidden = active === 'room';
+    get('publish').disabled = get('send').disabled;
+    get('send').textContent = active === 'room' ? 'Send' : 'Send privately';
+    input.placeholder = active === 'room' ? 'Message the room' : 'Message ' + thread.label;
+  }
+
+  function addMessage(thread, entry) {
+    const title = element('strong', entry.speaker === 'human' ? 'You' : entry.speaker === 'evidence' ? 'SEC evidence [E1]' : threads.get(entry.speaker)?.label);
+    if (entry.publish_reply) title.textContent += ' · Requested a public post';
+    if (entry.published) title.textContent += ' · Posted from a private request';
+    const content = element('p', entry.text || '');
+    const article = element('article', '');
+    article.dataset.speaker = entry.speaker;
+    article.append(title);
+    if (entry.speaker === 'evidence') {
+      if (entry.requested_by) {
+        article.append(element('p', 'Requested by ' + threads.get(entry.requested_by)?.label));
+      }
+      const detail = element('details', '');
+      detail.append(element('summary', 'Fiscal periods and matched financial figures'),
+                    element('pre', entry.text));
+      article.append(detail);
+    } else {
+      article.append(content);
+    }
+    if (entry.source_url && /^https:\/\/www\.sec\.gov\//.test(entry.source_url)) {
+      const link = element('a', 'Open primary SEC filing [E1]');
+      link.className = 'evidence-link';
+      link.href = entry.source_url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      article.append(link);
+    }
+    thread.items.append(article);
+    return { title, content };
+  }
+
+  function apply(entry) {
+    const thread = threads.get(entry.thread);
+    if (!thread) return;
+    switch (entry.event) {
+      case 'running':
+        thread.phase = 'running';
+        thread.status = entry.follow_up ? 'Starting a follow-up discussion…' : 'Waiting for the model…';
+        break;
+      case 'research_stage':
+        thread.status = entry.label + '…';
+        break;
+      case 'generating':
+        thread.status = entry.sent + ' / ' + entry.limit + ' agent messages · Generating…';
+        break;
+      case 'speaking':
+        thread.status = threads.get(entry.speaker).label + ' is preparing a reply…';
+        break;
+      case 'retrying':
+        thread.status = threads.get(entry.speaker).label + ' is retrying with a larger reply budget…';
+        break;
+      case 'delta':
+        thread.status = threads.get(entry.speaker).label + ' is replying…';
+        if (!thread.drafts.has(entry.speaker)) {
+          thread.drafts.set(entry.speaker, addMessage(thread, { ...entry, text: '' }));
+        }
+        thread.drafts.get(entry.speaker).content.append(document.createTextNode(entry.text));
+        break;
+      case 'partial':
+      case 'message':
+        if (!entry.published && thread.drafts.has(entry.speaker)) {
+          const draft = thread.drafts.get(entry.speaker);
+          draft.content.textContent = entry.text;
+          if (entry.event === 'partial') draft.title.textContent += ' (interrupted)';
+          thread.drafts.delete(entry.speaker);
+        } else {
+          addMessage(thread, entry);
+        }
+        if (entry.thread !== active && entry.speaker !== 'human') thread.unread++;
+        break;
+      case 'tool_result': {
+        const detail = document.createElement('details');
+        detail.append(element('summary', threads.get(entry.agent).label + ' used ' + (entry.tool || 'a tool')));
+        let search;
+        if (entry.tool === 'web_search') {
+          try { search = JSON.parse(entry.result); } catch {}
+        }
+        if (Array.isArray(search?.sources) && search.sources.length) {
+          if (search.summary) detail.append(element('p', search.summary));
+          const list = element('ol', '');
+          list.className = 'sources';
+          for (const source of search.sources) {
+            const link = element('a', source.title || source.url);
+            if (/^https?:\/\//i.test(source.url)) {
+              link.href = source.url;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+            }
+            const item = element('li', '');
+            item.append(link, element('p', source.snippet));
+            list.append(item);
+          }
+          detail.append(list);
+        } else {
+          detail.append(element('pre', entry.result));
+        }
+        thread.items.append(detail);
+        break;
+      }
+      case 'agent_error':
+      case 'empty_reply':
+      case 'error':
+        thread.items.append(element('p', entry.reason || entry.error));
+        if (entry.event === 'error' && entry.thread === 'room') {
+          thread.phase = 'ended';
+          thread.status = 'Run failed';
+        }
+        break;
+      case 'idle':
+        thread.phase = 'ready';
+        thread.status = 'Ready';
+        break;
+      case 'stopping':
+        thread.phase = 'stopping';
+        thread.status = 'Stopping…';
+        break;
+      case 'stop':
+        thread.phase = 'ended';
+        thread.status = entry.reason;
+        break;
+    }
+  }
+
+  async function request(path, body) {
+    const response = await fetch(path, body === undefined ? {} : {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }
+
+  async function poll() {
+    try {
+      const batch = await request('/events?after=' + cursor);
+      const pinned = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 70;
+      batch.events.forEach(apply);
+      cursor = batch.next;
+      connected = true;
+      if (pinned) feed.scrollTop = feed.scrollHeight;
+    } catch {
+      connected = false;
+    }
+    controls();
+    setTimeout(poll, 175);
+  }
+
+  get('composer').addEventListener('submit', async event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text || sending) return;
+    const id = active;
+    sending = true;
+    controls();
+    get('error').textContent = '';
+    try {
+      await request('/message', { text, recipient: id === 'room' ? null : id,
+        publish_reply: event.submitter?.id === 'publish' });
+      if (id === active && input.value.trim() === text) input.value = '';
+      else if (threads.get(id).input.trim() === text) threads.get(id).input = '';
+    } catch (failure) {
+      get('error').textContent = failure.message;
+    } finally {
+      sending = false;
+      controls();
+    }
+  });
+
+  for (const action of ['start', 'stop']) {
+    get(action).addEventListener('click', async () => {
+      get(action).disabled = true;
+      try { await request('/' + action, {}); }
+      catch (failure) { get('error').textContent = failure.message; }
+    });
+  }
+
+  async function initialize() {
+    try {
+      const info = await request('/room');
+      directory = info.directory;
+      webSearchAvailable = info.web_search_available;
+      toolDescriptions = info.tool_descriptions;
+      get('message-limit').textContent = info.max_messages + ' agent messages';
+      addThread('room', 'Chat room');
+      for (const agent of info.agents) addThread(agent.id, agent.label, agent);
+      select('room');
+      poll();
+    } catch {
+      setTimeout(initialize, 500);
+    }
+  }
+  initialize();
+</script>
+</body>
+</html>

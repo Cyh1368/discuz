@@ -1,0 +1,60 @@
+[room]
+provider = "ollama"
+task = """
+Research Costco Wholesale (NASDAQ: COST). Does the latest reported financial performance support a durable growth case, and which missing membership and valuation inputs could change that view?
+
+Use the matched fiscal periods in the SEC evidence packet. Separate reported results from inferences. The bullish analyst should test what supports growth, the bearish analyst should test what the data cannot justify, and the risk analyst should propose a credible trigger to monitor. Use targeted web search to investigate a gap when available. Do not treat an older release or an undated snippet as current.
+
+The Head of Research should reconcile disagreement and deliver a short memo with a verified figures appendix and the next checks required before making a valuation judgment.
+"""
+max_messages = 40
+max_tool_rounds = 4
+history_messages = 0
+interactive = false
+
+# Remove this section to run an unrestricted group discussion.
+[research]
+enabled = true
+lead = "head"
+
+[ollama]
+url = "http://127.0.0.1:11434"
+model = "qwen3:4b"
+# Keep reasoning separate from chat replies and allow enough tokens for both.
+think = true
+timeout_seconds = 180
+
+[ollama.options]
+temperature = 0.4
+num_ctx = 8192
+num_predict = 2048
+
+# Set room.provider to "openai_compatible" and supply the named key in your shell.
+[openai_compatible]
+url = "https://openrouter.ai/api/v1"
+model = "openai/gpt-4.1-nano"
+api_key_env = "OPENROUTER_API_KEY"
+
+[[agents]]
+id = "head"
+label = "Head of Research"
+instructions = "Reconcile the analyst arguments against the evidence packet. Separate the supported operating thesis from the unresolved valuation question. Identify the most important disagreement and the next evidence to collect."
+tools = ["web_search", "sec_filing_evidence"]
+
+[[agents]]
+id = "bull"
+label = "Bullish Analyst"
+instructions = "Build the bull case from matched reported results. Explain whether the operating performance supports durable growth. Treat membership metrics as gaps unless independently substantiated for the same period. Keep each reply under 100 words."
+tools = ["web_search"]
+
+[[agents]]
+id = "bear"
+label = "Bearish Analyst"
+instructions = "Test whether sales growth translates into operating leverage. Identify where the bullish case outruns the evidence. Require a dated share price and four quarters of diluted EPS before discussing a trailing valuation multiple. Keep each reply under 100 words."
+tools = ["web_search"]
+
+[[agents]]
+id = "risk"
+label = "Risk Analyst"
+instructions = "Pick the most material downside risk. Name an observable trigger and a primary source that could confirm or refute it. Separate scenario assumptions from reported facts. Keep each reply under 100 words."
+tools = ["web_search"]
